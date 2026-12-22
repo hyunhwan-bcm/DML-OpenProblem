@@ -1,0 +1,5 @@
+{
+ "input": "import numpy as np\ncfg = dict(num_merges=12, n_layer=1, n_loops=2, n_head=2, n_embd=16, steps=60, batch_size=4, block_size=8, lr_max=0.02, lr_min=0.002, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.01, clip=1.0)\ntext = \"the cat sat on the mat. the dog sat on the log. \" * 6\ncfg[\"steps\"] = 0\no = train_tiny_gpt(text, \"the\", 0, cfg)\nprint(o[\"losses\"], o[\"n_tokens\"], repr(o[\"text\"]))",
+ "output": "[] 80 'the'",
+ "reasoning": "No training steps: only the tokenizer matters."
+}

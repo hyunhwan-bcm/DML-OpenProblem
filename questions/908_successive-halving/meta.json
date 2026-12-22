@@ -1,0 +1,15 @@
+{
+  "id": "908",
+  "title": "Hyperparameter Tuning with Successive Halving",
+  "difficulty": "medium",
+  "category": "Hyperparameter Tuning",
+  "video": "",
+  "likes": "0",
+  "dislikes": "0",
+  "contributor": [
+    {
+      "profile_link": "https://github.com/hyunhwan-bcm",
+      "name": "hyunhwan-bcm"
+    }
+  ]
+}

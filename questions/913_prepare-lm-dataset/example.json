@@ -1,0 +1,5 @@
+{
+ "input": "e = lambda s: [ord(c) - 96 if c != \" \" else 27 for c in s]\nfor k, v in prepare_dataset([\"ab  c\", \" ab c\\n\", \"\", \"de\"], e, 0, 3, 0.0).items(): print(k, v[\"x\"].tolist(), v[\"y\"].tolist(), v[\"mask\"].tolist(), v[\"x\"].shape)",
+ "output": "train [[1, 2, 27], [3, 0, 4]] [[2, 27, 3], [0, 4, 5]] [[1, 1, 1], [1, 0, 1]] (2, 3)\nval [] [] [] (0, 3)",
+ "reasoning": "The duplicate is dropped, and the target after the eos token (0) is masked."
+}

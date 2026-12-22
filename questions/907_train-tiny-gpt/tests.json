@@ -1,0 +1,18 @@
+[
+ {
+  "test": "import numpy as np\ncfg = dict(num_merges=12, n_layer=1, n_loops=2, n_head=2, n_embd=16, steps=60, batch_size=4, block_size=8, lr_max=0.02, lr_min=0.002, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.01, clip=1.0)\ntext = \"the cat sat on the mat. the dog sat on the log. \" * 6\ncfg[\"steps\"] = 0\no = train_tiny_gpt(text, \"the\", 0, cfg)\nprint(o[\"losses\"], o[\"n_tokens\"], repr(o[\"text\"]))",
+  "expected_output": "[] 80 'the'"
+ },
+ {
+  "test": "import numpy as np\ncfg = dict(num_merges=12, n_layer=1, n_loops=2, n_head=2, n_embd=16, steps=60, batch_size=4, block_size=8, lr_max=0.02, lr_min=0.002, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.01, clip=1.0)\ntext = \"the cat sat on the mat. the dog sat on the log. \" * 6\ncfg[\"steps\"] = 6\nprint(np.round(train_tiny_gpt(text, \"the\", 0, cfg)[\"losses\"], 4).tolist())",
+  "expected_output": "[5.692, 5.424, 5.1837, 4.8359, 4.5217, 3.9714]"
+ },
+ {
+  "test": "import numpy as np\ncfg = dict(num_merges=12, n_layer=1, n_loops=2, n_head=2, n_embd=16, steps=60, batch_size=4, block_size=8, lr_max=0.02, lr_min=0.002, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.01, clip=1.0)\ntext = \"the cat sat on the mat. the dog sat on the log. \" * 6\no = train_tiny_gpt(text, \"the cat\", 12, cfg)\nprint(np.round(o[\"losses\"][::10], 4).tolist(), o[\"losses\"][-1] < 0.5, repr(o[\"text\"]))",
+  "expected_output": "[5.692, 2.0179, 0.621, 0.1318, 0.0875, 0.025] True 'the cat. the dog sat on the log. the cat sat on the m'"
+ },
+ {
+  "test": "import numpy as np\ncfg = dict(num_merges=12, n_layer=1, n_loops=2, n_head=2, n_embd=16, steps=60, batch_size=4, block_size=8, lr_max=0.02, lr_min=0.002, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.01, clip=1.0)\ntext = \"the cat sat on the mat. the dog sat on the log. \" * 6\ncfg.update(n_layer=2, n_loops=1, n_head=4)\na = train_tiny_gpt(text, \"the dog\", 12, cfg); b = train_tiny_gpt(text, \"the dog\", 12, cfg)\nprint(a == b, a[\"losses\"][-1] < 0.5, repr(a[\"text\"]))",
+  "expected_output": "True True 'the dog sat on the log. the cat sat on the mat. the d'"
+ }
+]

@@ -1,0 +1,54 @@
+{
+  "id": "908",
+  "title": "Hyperparameter Tuning with Successive Halving",
+  "difficulty": "medium",
+  "category": "Hyperparameter Tuning",
+  "video": "",
+  "likes": "0",
+  "dislikes": "0",
+  "contributor": [
+    {
+      "profile_link": "https://github.com/hyunhwan-bcm",
+      "name": "hyunhwan-bcm"
+    }
+  ],
+  "description": "Implement deterministic hyperparameter tuning.\n\n`make_grid(space)` takes a dict that maps each name to a list of values and returns the list of all config dicts. The last name varies fastest.\n\n`successive_halving(configs, evaluate, min_budget, max_budget, eta)`: start with all configs and `budget = min_budget`, then repeat:\n\n1. Call `evaluate(config, budget)` once for each surviving config; it returns a loss (lower is better). NaN counts as infinity.\n2. Rank the survivors by loss, breaking ties by the lower original index.\n3. Stop if only one config was evaluated in this round or `budget >= max_budget`.\n4. Otherwise keep the best `max(1, n // eta)` of the n survivors and set `budget = min(budget * eta, max_budget)`.\n\nReturn a dict with `best_index` (original index of the winner), `best_config`, `best_loss` (its loss in the last round), `history` (one `(budget, ranked_indices)` tuple per round, best first) and `total_cost` (the sum of the budgets over all calls to `evaluate`).",
+  "learn_section": "Successive halving gives every config a small budget, keeps the best 1/eta, and multiplies the budget by eta. Most of the compute goes to promising configs. Hyperband runs several of these with different starting budgets.\n\nThe risk is that a config that starts slowly but ends best is dropped early. Low learning rates often look like this. A larger `min_budget` reduces the risk.\n\nHandle NaN explicitly: comparisons with NaN are always false, so sorting silently gives a wrong order.",
+  "starter_code": "def make_grid(space: dict) -> list[dict]:\n    pass\n\ndef successive_halving(configs: list, evaluate, min_budget: int, max_budget: int, eta: int) -> dict:\n    pass",
+  "solution": "import itertools, math\n\ndef make_grid(space):\n    return [dict(zip(space, v)) for v in itertools.product(*space.values())]\n\ndef successive_halving(configs, evaluate, min_budget, max_budget, eta):\n    alive, b, hist, cost = list(range(len(configs))), min_budget, [], 0\n    while True:\n        res = {}\n        for i in alive:\n            l = float(evaluate(configs[i], b)); cost += b\n            res[i] = math.inf if math.isnan(l) else l\n        order = sorted(alive, key=lambda i: (res[i], i)); hist.append((b, order))\n        if len(order) == 1 or b >= max_budget:\n            return {\"best_index\": order[0], \"best_config\": configs[order[0]], \"best_loss\": res[order[0]], \"history\": hist, \"total_cost\": cost}\n        alive = order[:max(1, len(order) // eta)]; b = min(b * eta, max_budget)",
+  "example": {
+    "input": "print(make_grid({\"lr\": [0.1, 0.01], \"wd\": [0, 1]}))",
+    "output": "[{'lr': 0.1, 'wd': 0}, {'lr': 0.1, 'wd': 1}, {'lr': 0.01, 'wd': 0}, {'lr': 0.01, 'wd': 1}]",
+    "reasoning": "The last name varies fastest."
+  },
+  "test_cases": [
+    {
+      "test": "print(make_grid({\"lr\": [0.1, 0.01], \"wd\": [0, 1]}))",
+      "expected_output": "[{'lr': 0.1, 'wd': 0}, {'lr': 0.1, 'wd': 1}, {'lr': 0.01, 'wd': 0}, {'lr': 0.01, 'wd': 1}]"
+    },
+    {
+      "test": "def ev(c, b): return (c[\"lr\"] - 0.3) ** 2 + 0.1 * c[\"wd\"] + 1.0 / b\ng = make_grid({\"lr\": [0.01, 0.1, 0.3, 1.0], \"wd\": [0.0, 0.1]})\no = successive_halving(g, ev, 1, 8, 2)\nprint(o[\"best_index\"], o[\"best_config\"], round(o[\"best_loss\"], 4), o[\"history\"], o[\"total_cost\"])",
+      "expected_output": "4 {'lr': 0.3, 'wd': 0.0} 0.125 [(1, [4, 5, 2, 3, 0, 1, 6, 7]), (2, [4, 5, 2, 3]), (4, [4, 5]), (8, [4])] 32"
+    },
+    {
+      "test": "o = successive_halving([5, 3, 3, 9, 1], lambda c, b: float(\"nan\") if c == 1 else c, 2, 100, 2)\nprint(o[\"best_index\"], o[\"best_loss\"], o[\"history\"], o[\"total_cost\"])",
+      "expected_output": "1 3.0 [(2, [1, 2, 0, 3, 4]), (4, [1, 2]), (8, [1])] 26"
+    },
+    {
+      "test": "o = successive_halving(list(range(9)), lambda c, b: abs(c - (2 if b < 9 else 3)), 3, 20, 3)\nprint(o[\"best_index\"], o[\"history\"], o[\"total_cost\"])",
+      "expected_output": "3 [(3, [2, 1, 3, 0, 4, 5, 6, 7, 8]), (9, [3, 2, 1]), (20, [3])] 74"
+    },
+    {
+      "test": "o = successive_halving([1, 5, 3, 3], lambda c, b: float(\"nan\") if c == 1 else c / b, 1, 2, 2)\nprint(o[\"best_index\"], o[\"history\"])",
+      "expected_output": "2 [(1, [2, 3, 1, 0]), (2, [2, 3])]"
+    },
+    {
+      "test": "n = []\no = successive_halving([7], lambda c, b: n.append(b) or 1.5, 4, 64, 2)\nprint(o[\"history\"], o[\"total_cost\"], n)",
+      "expected_output": "[(4, [0])] 4 [4]"
+    },
+    {
+      "test": "import numpy as np\ndef lg(p, x, y):\n    x, y = x.ravel(), y.ravel(); z = p[\"W\"][x] + p[\"b\"]; e = np.exp(z - z.max(1, keepdims=True)); q = e / e.sum(1, keepdims=True)\n    loss = -np.log(q[np.arange(len(x)), y]).mean(); q[np.arange(len(x)), y] -= 1; q /= len(x)\n    g = np.zeros_like(p[\"W\"]); np.add.at(g, x, q); return loss, {\"W\": g, \"b\": q.sum(0)}\nP = {\"W\": 0.5 * np.sin(np.arange(25.) ** 2).reshape(5, 5), \"b\": 0.5 * np.cos(np.arange(5.))}\ntok = [(i * i + i // 3) % 5 for i in range(41)]\ncfg = dict(steps=30, batch_size=2, block_size=4, lr_max=0.1, lr_min=0.01, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.1, clip=0.5)\ndef ev(c, b):\n    p = {k: v.copy() for k, v in P.items()}; x, y = np.array(tok[:-1]), np.array(tok[1:])\n    for _ in range(b):\n        l, g = lg(p, x, y); p = {k: p[k] - c[\"lr\"] * (g[k] + c[\"wd\"] * p[k]) for k in p}\n    return lg(p, x, y)[0]\no = successive_halving(make_grid({\"lr\": [0.01, 0.1, 1.0, 3.0], \"wd\": [0.0, 0.01, 0.3]}), ev, 2, 50, 3)\nprint(o[\"best_config\"], round(float(o[\"best_loss\"]), 4), o[\"history\"], o[\"total_cost\"])",
+      "expected_output": "{'lr': 3.0, 'wd': 0.0} 1.0517 [(2, [9, 10, 11, 8, 7, 6, 5, 4, 3, 2, 1, 0]), (6, [9, 10, 11, 8]), (18, [9])] 66"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[
+ {
+  "test": "import numpy as np\nprint(sample_token(np.log([0.3, 0.5, 0.2]), 0.6))",
+  "expected_output": "0"
+ },
+ {
+  "test": "import numpy as np\nz = np.log([0.1, 0.4, 0.05, 0.3, 0.15])\nprint([sample_token(z, u, 1.0, 0, 0.8) for u in (0.0, 0.4, 0.5, 0.8, 0.84, 0.99)], [sample_token(z, u, 0.5, 2) for u in (0.6, 0.66, 0.99)], [sample_token(z, u, 2.0, 4, 0.75) for u in (0.3, 0.41, 0.7, 0.99)], sample_token(np.array([1., 3., 3.]), 0.9, 0), sample_token(np.array([1., 1., 1.]), 0.2, 1.0, 2))",
+  "expected_output": "[1, 1, 3, 3, 4, 4] [1, 3, 3] [1, 3, 3, 4] 1 0"
+ },
+ {
+  "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nP = gpt(7, 10, 8, 2); a, c = prefill([1, 4, 2], P, 2); b, c = decode_step(6, c, P, 2); d, c = decode_step(0, c, P, 2)\nprint(np.round(a, 4).tolist(), np.round(b, 4).tolist(), np.round(d, 4).tolist())\nprint(np.allclose(b, prefill([1, 4, 2, 6], P, 2)[0]), np.allclose(d, prefill([1, 4, 2, 6, 0], P, 2)[0]))",
+  "expected_output": "[-0.8892, 1.6838, 2.1374, -2.359, -1.5228, -0.5692, -0.9999] [0.1092, -0.0268, 0.2365, -1.2333, -1.6057, -0.1613, 0.4304] [-0.3566, 0.7186, 1.1891, -2.1654, -2.286, 0.2395, 0.5317]\nTrue True"
+ },
+ {
+  "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nP = gpt(7, 10, 8, 2); full = prefill([1, 4, 2, 6], P, 2)[0]; _, c = prefill([1, 4, 2], P, 2); P[\"wpe\"] = P[\"wpe\"].copy(); P[\"wpe\"][:3] = 99.0\nprint(\"cache is used:\", np.allclose(decode_step(6, c, P, 2)[0], full))",
+  "expected_output": "cache is used: True"
+ },
+ {
+  "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nP = gpt(7, 12, 8, 2); U = [(0.37 * j * j + 0.11) % 1 for j in range(8)]\nprint(generate([1, 4, 2], P, 4, U), generate([1, 4, 2], P, 4, U, 0.7, 3), generate([1, 4, 2], P, 4, U, 1.3, 0, 0.6), generate([3], P, 4, U, 0))",
+  "expected_output": "[1, 4, 2, 2, 1, 1, 2, 2, 1, 2, 2] [1, 4, 2, 2, 2, 2, 2, 2, 1, 2, 2] [1, 4, 2, 2, 2, 2, 2, 2, 1, 2, 2] [3, 2, 2, 2, 2, 2, 2, 2, 1]"
+ }
+]

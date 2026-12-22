@@ -1,0 +1,30 @@
+[
+ {
+  "test": "c = dict(steps=10, warmup=4, lr_max=1.0, lr_min=0.1)\nprint([round(float(lr_at(t, c)), 4) for t in range(10)])",
+  "expected_output": "[0.25, 0.5, 0.75, 1.0, 1.0, 0.9397, 0.775, 0.55, 0.325, 0.1603]"
+ },
+ {
+  "test": "for t in (0, 1, 2):\n    x, y = get_batch(list(range(10)), t, 2, 4); print(x.tolist(), y.tolist())",
+  "expected_output": "[[0, 1, 2, 3], [4, 5, 6, 7]] [[1, 2, 3, 4], [5, 6, 7, 8]]\n[[2, 3, 4, 5], [0, 1, 2, 3]] [[3, 4, 5, 6], [1, 2, 3, 4]]\n[[4, 5, 6, 7], [2, 3, 4, 5]] [[5, 6, 7, 8], [3, 4, 5, 6]]"
+ },
+ {
+  "test": "c = dict(steps=3, warmup=0, lr_max=1.0, lr_min=0.0)\nprint([round(float(lr_at(t, c)), 4) for t in range(3)])",
+  "expected_output": "[1.0, 0.75, 0.25]"
+ },
+ {
+  "test": "import numpy as np\ndef lg(p, x, y):\n    x, y = x.ravel(), y.ravel(); z = p[\"W\"][x] + p[\"b\"]; e = np.exp(z - z.max(1, keepdims=True)); q = e / e.sum(1, keepdims=True)\n    loss = -np.log(q[np.arange(len(x)), y]).mean(); q[np.arange(len(x)), y] -= 1; q /= len(x)\n    g = np.zeros_like(p[\"W\"]); np.add.at(g, x, q); return loss, {\"W\": g, \"b\": q.sum(0)}\nP = {\"W\": 0.5 * np.sin(np.arange(25.) ** 2).reshape(5, 5), \"b\": 0.5 * np.cos(np.arange(5.))}\ntok = [(i * i + i // 3) % 5 for i in range(41)]\ncfg = dict(steps=30, batch_size=2, block_size=4, lr_max=0.1, lr_min=0.01, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.1, clip=0.5)\nq, l = train(P, lg, tok, cfg)\nprint(len(l), np.round(l, 4).tolist())",
+  "expected_output": "30 [1.6046, 1.6079, 1.6798, 1.5377, 1.5332, 1.4322, 1.5299, 1.1746, 1.4085, 1.3161, 1.2676, 1.2341, 1.2346, 1.2072, 1.1853, 1.1508, 1.094, 1.2493, 1.1475, 0.9649, 1.1735, 1.1122, 1.1539, 1.0215, 1.163, 1.0991, 1.1311, 1.0585, 1.0205, 1.2192]"
+ },
+ {
+  "test": "import numpy as np\ndef lg(p, x, y):\n    x, y = x.ravel(), y.ravel(); z = p[\"W\"][x] + p[\"b\"]; e = np.exp(z - z.max(1, keepdims=True)); q = e / e.sum(1, keepdims=True)\n    loss = -np.log(q[np.arange(len(x)), y]).mean(); q[np.arange(len(x)), y] -= 1; q /= len(x)\n    g = np.zeros_like(p[\"W\"]); np.add.at(g, x, q); return loss, {\"W\": g, \"b\": q.sum(0)}\nP = {\"W\": 0.5 * np.sin(np.arange(25.) ** 2).reshape(5, 5), \"b\": 0.5 * np.cos(np.arange(5.))}\ntok = [(i * i + i // 3) % 5 for i in range(41)]\ncfg = dict(steps=30, batch_size=2, block_size=4, lr_max=0.1, lr_min=0.01, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.1, clip=0.5)\nq, l = train(P, lg, tok, cfg)\nprint(np.round(q[\"W\"], 4).tolist(), np.round(q[\"b\"], 4).tolist())",
+  "expected_output": "[[0.0552, -0.0874, 0.7154, -1.1732, -1.4527], [-1.1754, 0.0436, -1.543, 0.4214, 0.8869], [-1.2567, 1.5441, -1.2612, -1.4493, -0.7723], [-0.2608, -0.0376, -1.1926, 0.0712, -0.0761], [0.3073, -0.9396, -1.1815, 1.1009, -1.7828]] [0.0562, 0.2995, -0.6407, -0.0386, -0.0128]"
+ },
+ {
+  "test": "import numpy as np\ndef lg(p, x, y):\n    x, y = x.ravel(), y.ravel(); z = p[\"W\"][x] + p[\"b\"]; e = np.exp(z - z.max(1, keepdims=True)); q = e / e.sum(1, keepdims=True)\n    loss = -np.log(q[np.arange(len(x)), y]).mean(); q[np.arange(len(x)), y] -= 1; q /= len(x)\n    g = np.zeros_like(p[\"W\"]); np.add.at(g, x, q); return loss, {\"W\": g, \"b\": q.sum(0)}\nP = {\"W\": 0.5 * np.sin(np.arange(25.) ** 2).reshape(5, 5), \"b\": 0.5 * np.cos(np.arange(5.))}\ntok = [(i * i + i // 3) % 5 for i in range(41)]\ncfg = dict(steps=30, batch_size=2, block_size=4, lr_max=0.1, lr_min=0.01, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.1, clip=0.5)\nP0 = {k: v.copy() for k, v in P.items()}; cfg.update(clip=1e9, weight_decay=0.5, steps=12)\na = train(P, lg, tok, cfg); b = train(P, lg, tok, cfg)\nprint(a[1] == b[1], all((P[k] == P0[k]).all() for k in P), np.round(a[0][\"W\"], 4).tolist(), np.round(a[0][\"b\"], 4).tolist())",
+  "expected_output": "True True [[-0.038, 0.1784, 0.1721, -0.4179, -0.6618], [-0.5668, -0.1322, -0.858, 0.4241, 0.33], [-0.6458, 0.8274, -0.6432, -0.7009, -0.1665], [-0.3858, -0.1865, -0.5413, 0.046, 0.1229], [-0.0569, -0.268, -0.5118, 0.7044, -0.9067]] [0.0637, 0.2916, -0.5685, -0.1224, 0.0348]"
+ },
+ {
+  "test": "import numpy as np\ndef lg(p, x, y):\n    x, y = x.ravel(), y.ravel(); z = p[\"W\"][x] + p[\"b\"]; e = np.exp(z - z.max(1, keepdims=True)); q = e / e.sum(1, keepdims=True)\n    loss = -np.log(q[np.arange(len(x)), y]).mean(); q[np.arange(len(x)), y] -= 1; q /= len(x)\n    g = np.zeros_like(p[\"W\"]); np.add.at(g, x, q); return loss, {\"W\": g, \"b\": q.sum(0)}\nP = {\"W\": 0.5 * np.sin(np.arange(25.) ** 2).reshape(5, 5), \"b\": 0.5 * np.cos(np.arange(5.))}\ntok = [(i * i + i // 3) % 5 for i in range(41)]\ncfg = dict(steps=30, batch_size=2, block_size=4, lr_max=0.1, lr_min=0.01, warmup=5, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.1, clip=0.5)\ncfg.update(clip=0.12, betas=(0.5, 0.6))\nq, l = train(P, lg, tok, cfg)\nprint(np.round(l, 4).tolist(), np.round(q[\"b\"], 4).tolist())",
+  "expected_output": "[1.6046, 1.6079, 1.6861, 1.5365, 1.5474, 1.4301, 1.5412, 1.1764, 1.4125, 1.2987, 1.2944, 1.2064, 1.2712, 1.1831, 1.1394, 1.2385, 1.0597, 1.2802, 1.0887, 1.0034, 1.1615, 1.1657, 1.1158, 1.003, 1.2191, 1.0585, 1.1781, 1.0227, 0.9876, 1.239] [0.1332, 0.3393, -0.4491, -0.1214, -0.1332]"
+ }
+]

@@ -1,0 +1,30 @@
+[
+ {
+  "test": "print(bpe_train(\"ab ab ab\", 5))",
+  "expected_output": "[(97, 98), (32, 256)]"
+ },
+ {
+  "test": "print(bpe_train(\"aaaa aaa aa\", 3))",
+  "expected_output": "[(97, 97), (32, 256)]"
+ },
+ {
+  "test": "print(bpe_train(\"low lower lowest newer newest wider\", 10))",
+  "expected_output": "[(119, 101), (108, 111), (32, 110), (32, 257), (101, 256), (115, 116), (258, 260), (259, 256)]"
+ },
+ {
+  "test": "print(bpe_train(\"한국어 한국말 한국\", 8))",
+  "expected_output": "[(149, 156), (181, 173), (234, 257), (237, 256), (259, 258), (32, 260)]"
+ },
+ {
+  "test": "print(bpe_train(\"\", 3), bpe_train(\"a\", 3), bpe_train(\"abc\", 3), bpe_train(\"abab\", 0))",
+  "expected_output": "[] [] [] []"
+ },
+ {
+  "test": "print(bpe_train(\"zyzy abab zyzy abab\", 4))",
+  "expected_output": "[(97, 98), (122, 121), (32, 256), (257, 257)]"
+ },
+ {
+  "test": "t = \"\".join(chr(97 + (i * i + i // 7) % 11) for i in range(3000))\nm = bpe_train(t, 60)\nprint(len(m), m[:8], m[-4:])",
+  "expected_output": "60 [(99, 104), (100, 107), (102, 97), (103, 104), (97, 97), (97, 103), (97, 107), (98, 99)] [(291, 299), (296, 311), (298, 312), (301, 306)]"
+ }
+]

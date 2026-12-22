@@ -1,0 +1,26 @@
+[
+ {
+  "test": "print(bpe_encode(\"ababab\", [(97, 98), (256, 256)]))",
+  "expected_output": "[257, 256]"
+ },
+ {
+  "test": "print(bpe_encode(\"aaaaa\", [(97, 97), (256, 256), (257, 97)]))",
+  "expected_output": "[258]"
+ },
+ {
+  "test": "print(repr(bpe_decode([257, 256, 33], [(97, 98), (256, 99)])))",
+  "expected_output": "'abcab!'"
+ },
+ {
+  "test": "M = [(98, 99), (97, 98), (97, 256)]\nprint(bpe_encode(\"abc ab bc\", M), bpe_encode(\"\", M), repr(bpe_decode([], M)))",
+  "expected_output": "[258, 32, 257, 32, 256] [] ''"
+ },
+ {
+  "test": "M = [(237, 149), (256, 156)]\ns = \"한국 한 é🙂\"\ne = bpe_encode(s, M)\nprint(e, bpe_decode(e, M) == s)",
+  "expected_output": "[257, 234, 181, 173, 32, 257, 32, 195, 169, 240, 159, 153, 130] True"
+ },
+ {
+  "test": "print(ascii(bpe_decode([97, 237, 149, 98], [])))",
+  "expected_output": "'a\\ufffdb'"
+ }
+]

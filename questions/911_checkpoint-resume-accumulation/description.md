@@ -1,0 +1,6 @@
+Implement a `Trainer` that accumulates gradients over micro-batches and can stop and resume with bit-identical results.
+
+- `Trainer(params, loss_and_grads, cfg)`: copy `params` (a dict of arrays) into `self.params` as float64. `self.step` starts at 0. `cfg` has `lr, betas, eps, accum`.
+- `run(get_micro_batch, n_steps)` does `n_steps` updates and returns one loss per update. For each update, call `get_micro_batch(self.step, i)` for i = 0 .. accum-1; it returns a tuple of arguments. `loss_and_grads(params, *args)` returns `(loss_sum, grad_sums, n_tokens)`: **sums** over the unmasked tokens, not means. The micro-batches have different token counts, so the update must use the total gradient divided by the total token count, and the reported loss is the total loss divided by the total token count. If the total count is 0, divide by 1.
+- The update is Adam with bias correction, where t = 1 for the first update: `p = p - lr * m_hat / (sqrt(v_hat) + eps)`. `self.step` increases by 1 after each update.
+- `save(path)` writes everything needed to resume to exactly that path. `load(path)` restores it into a new `Trainer` built with the same arguments. Continuing after a load must give exactly the same numbers as never having stopped.

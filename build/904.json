@@ -1,0 +1,46 @@
+{
+  "id": "904",
+  "title": "Looped GPT Forward Pass",
+  "difficulty": "hard",
+  "category": "GPT",
+  "video": "",
+  "likes": "0",
+  "dislikes": "0",
+  "contributor": [
+    {
+      "profile_link": "https://github.com/hyunhwan-bcm",
+      "name": "hyunhwan-bcm"
+    }
+  ],
+  "description": "Implement `gpt_forward(idx, params, n_head, n_loops)`. It takes integer ids of shape (B, T) and returns logits of shape (B, T, V).\n\n`x = wte[idx] + wpe[0..T-1]`. Then the whole list of blocks is applied in order, and that is repeated `n_loops` times with the same weights (a looped transformer; `n_loops=1` is an ordinary GPT). Finally `logits = LN(x; ln_f_g, ln_f_b) @ wte.T` (tied output weights, no bias).\n\n`params` is a dict of NumPy arrays (V = vocabulary size, C = model width, L = maximum length):\n\n- `wte` (V, C) token embeddings, `wpe` (L, C) position embeddings, `ln_f_g` and `ln_f_b` (C,) final LayerNorm gain and bias\n- `blocks`: a list of dicts, each with `ln1_g`, `ln1_b`, `ln2_g`, `ln2_b` (C,), `W_qkv` (C, 3C), `W_o` (C, C), `W_1` (C, 4C), `b_1` (4C,), `W_2` (4C, C), `b_2` (C,)\n\n## Block\n\nOne pre-norm block maps `x` of shape (B, T, C) to the same shape:\n\n1. `h = LN(x; ln1_g, ln1_b)`. `h @ W_qkv` is split along the last axis into Q, K, V, in that order, each (B, T, C). Each is split into `n_head` heads of size D = C / n_head: head j takes columns j*D to (j+1)*D.\n2. Attention weights are `softmax(Q K^T / sqrt(D))` with a causal mask: position t only attends to positions <= t. The heads are concatenated in order and multiplied by `W_o`. `x = x + result`.\n3. `h2 = LN(x; ln2_g, ln2_b)`, then `x = x + gelu(h2 @ W_1 + b_1) @ W_2 + b_2`.\n\n`LN(x; g, b) = g * (x - mean) / sqrt(var + 1e-5) + b` over the last axis, with the population variance (divide by C). `gelu(x) = 0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 * x**3)))`. There is no dropout. Use float64.",
+  "learn_section": "A looped (recurrent-depth) transformer applies the same blocks several times. It gets more computation per token without more parameters; the Universal Transformer is an early example. With one loop it is an ordinary GPT.\n\nLooping over the list of blocks (`1 2 1 2`) is different from repeating each block (`1 1 2 2`). Tying the output weights to `wte` saves V x C parameters.",
+  "starter_code": "import numpy as np\n\ndef gpt_forward(idx: np.ndarray, params: dict, n_head: int, n_loops: int = 1) -> np.ndarray:\n    pass",
+  "solution": "import numpy as np\n_A = np.sqrt(2 / np.pi)\n\ndef _gelu(x):\n    return 0.5 * x * (1 + np.tanh(_A * (x + 0.044715 * x ** 3)))\n\ndef _ln(x, g, b):\n    c = x - x.mean(-1, keepdims=True)\n    s = 1 / np.sqrt((c ** 2).mean(-1, keepdims=True) + 1e-5)\n    n = c * s\n    return n * g + b, (n, s, g)\n\ndef _softmax(z):\n    e = np.exp(z - z.max(-1, keepdims=True))\n    return e / e.sum(-1, keepdims=True)\n\ndef _block(x, p, n_head):\n    B, T, C = x.shape; D = C // n_head\n    h, c1 = _ln(x, p[\"ln1_g\"], p[\"ln1_b\"])\n    q, k, v = [t.reshape(B, T, n_head, D).transpose(0, 2, 1, 3) for t in np.split(h @ p[\"W_qkv\"], 3, axis=-1)]\n    s = q @ k.transpose(0, 1, 3, 2) / np.sqrt(D)\n    a = _softmax(np.where(np.tril(np.ones((T, T), bool)), s, -np.inf))\n    y = (a @ v).transpose(0, 2, 1, 3).reshape(B, T, C)\n    x = x + y @ p[\"W_o\"]\n    h2, c2 = _ln(x, p[\"ln2_g\"], p[\"ln2_b\"])\n    u = h2 @ p[\"W_1\"] + p[\"b_1\"]; m = _gelu(u)\n    return x + m @ p[\"W_2\"] + p[\"b_2\"], (h, c1, q, k, v, a, y, h2, c2, u, m)\n\ndef gpt_forward(idx, params, n_head, n_loops=1):\n    idx = np.asarray(idx)\n    x = params[\"wte\"][idx] + params[\"wpe\"][:idx.shape[1]]\n    for _ in range(n_loops):\n        for p in params[\"blocks\"]:\n            x, _c = _block(x, p, n_head)\n    return _ln(x, params[\"ln_f_g\"], params[\"ln_f_b\"])[0] @ params[\"wte\"].T",
+  "example": {
+    "input": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nprint(np.round(gpt_forward(np.array([[0, 2]]), gpt(3, 4, 4, 0), 2, 1), 4).tolist())",
+    "output": "[[[0.8109, -0.6604, -1.0137], [-1.9439, 0.9386, 1.5154]]]",
+    "reasoning": "With no blocks, the logits are the normalized embeddings times wte.T."
+  },
+  "test_cases": [
+    {
+      "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nprint(np.round(gpt_forward(np.array([[0, 2]]), gpt(3, 4, 4, 0), 2, 1), 4).tolist())",
+      "expected_output": "[[[0.8109, -0.6604, -1.0137], [-1.9439, 0.9386, 1.5154]]]"
+    },
+    {
+      "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nprint(np.round(gpt_forward(np.array([[1, 4, 2]]), gpt(5, 6, 4, 2), 2, 1), 4).tolist())",
+      "expected_output": "[[[-1.8197, 0.588, 1.6859, -0.2853, 0.9524], [-2.0488, 0.8113, 1.6822, -0.2111, 0.3299], [-1.9281, 0.6466, 1.7167, -0.2344, 0.7819]]]"
+    },
+    {
+      "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nprint(np.round(gpt_forward(np.array([[1, 4, 2], [0, 0, 3]]), gpt(5, 6, 4, 2), 2, 3), 4).tolist())",
+      "expected_output": "[[[-1.1453, 0.4106, 0.3938, 0.3685, -1.3314], [0.0806, 0.0841, -0.5552, 0.0722, -1.3722], [-0.441, 0.3077, -0.1585, 0.1151, -1.427]], [[-1.7824, 0.4987, 1.0901, 0.3938, -0.6641], [-1.0864, 0.329, 0.3102, 0.4652, -1.4045], [-1.9195, 0.5367, 1.3108, 0.3035, -0.3245]]]"
+    },
+    {
+      "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nP = gpt(5, 6, 4, 1); Q2 = dict(P, blocks=P[\"blocks\"] * 3); i = np.array([[3, 1, 0, 2]])\nprint(np.allclose(gpt_forward(i, P, 1, 3), gpt_forward(i, Q2, 1, 1)), gpt_forward(i, P, 1, 3).shape)",
+      "expected_output": "True (1, 4, 5)"
+    },
+    {
+      "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nP = gpt(5, 6, 4, 2); a = gpt_forward(np.array([[3, 1, 0, 2]]), P, 2, 2); b = gpt_forward(np.array([[3, 1, 4, 4]]), P, 2, 2)\nprint(np.allclose(a[0, :2], b[0, :2]), np.allclose(a[0, 2:], b[0, 2:]))",
+      "expected_output": "True False"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+ "input": "print(make_grid({\"lr\": [0.1, 0.01], \"wd\": [0, 1]}))",
+ "output": "[{'lr': 0.1, 'wd': 0}, {'lr': 0.1, 'wd': 1}, {'lr': 0.01, 'wd': 0}, {'lr': 0.01, 'wd': 1}]",
+ "reasoning": "The last name varies fastest."
+}

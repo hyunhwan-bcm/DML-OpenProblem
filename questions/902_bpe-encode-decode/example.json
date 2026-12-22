@@ -1,0 +1,5 @@
+{
+ "input": "print(bpe_encode(\"ababab\", [(97, 98), (256, 256)]))",
+ "output": "[257, 256]",
+ "reasoning": "\"ab\" becomes 256, then (256, 256) becomes 257."
+}
