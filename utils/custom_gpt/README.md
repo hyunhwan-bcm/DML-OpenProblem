@@ -44,3 +44,17 @@ uv run --no-project --with numpy==1.26.4 --python 3.11 python gen.py
 uv run --no-project --with numpy python verify.py
 uv run --no-project --with numpy --with torch python torchcheck.py
 ```
+
+## Blind testing
+
+The tests in `questions/` are public, so they cannot show that a model has not seen them. For a blind score:
+
+1. `python -c "import secrets; print(secrets.token_hex(32))" > SEED`. Keep the seed and the generated tests out of git.
+2. `python privgen.py --seed-file SEED --out DIR` makes new tests for the same 15 descriptions. Use one seed for all models you compare.
+3. Grade with `sealed.py` (needs Docker). Each test runs in its own container that receives only the test input. The expected output stays on the host, where the comparison is done.
+
+Use the first submission as the score. After a failure, tell the model only that it failed.
+
+What this does not cover: a model may know the public descriptions and solutions. New inputs stop memorized answers, not memorized code.
+
+CI (`custom-gpt.yml`) uses throwaway seeds, so it never needs a private seed. `privcheck.py` checks the generator, `sealcheck.py` runs cheating solutions against the grader.

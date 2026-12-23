@@ -1,0 +1,72 @@
+name: Custom GPT problems
+
+on:
+  push:
+    branches: [main]
+    paths: ['questions/9[01][0-9]_*/**', 'utils/custom_gpt/**', '.github/workflows/custom-gpt.yml']
+  pull_request:
+    paths: ['questions/9[01][0-9]_*/**', 'utils/custom_gpt/**', '.github/workflows/custom-gpt.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custom-gpt-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: utils/custom_gpt
+
+jobs:
+  tests:
+    name: References and mutants (NumPy ${{ matrix.numpy }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        numpy: ['1.26.4', '2.5.5']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.12'}
+      - run: pip install numpy==${{ matrix.numpy }}
+      - name: Published tests pass the references and catch the mutants
+        run: python -W ignore verify.py
+      - name: Private-test generator, with a throwaway seed
+        run: python -W ignore privcheck.py
+      - name: Question files match the generator
+        run: |
+          python -W ignore gen.py > /dev/null
+          git -C ../.. status --porcelain -- questions | tee /tmp/changed
+          test ! -s /tmp/changed
+
+  torch:
+    name: References against PyTorch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.12'}
+      - run: pip install numpy torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python torchcheck.py
+
+  sealed:
+    name: Sealed grader against cheating solutions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DML_IMG: dml-grade
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.12'}
+      - run: pip install numpy
+      - run: docker build -q -t dml-grade .
+      - run: python -W ignore sealcheck.py --problems
