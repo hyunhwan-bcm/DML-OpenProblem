@@ -1,4 +1,4 @@
-"""Builds questions/901-913 (same format as the Deep-ML repo). Expected outputs come from the reference solutions,
+"""Builds questions/901-915 (same format as the Deep-ML repo). Expected outputs come from the reference solutions,
 which verify.py checks independently (PyTorch, hand-worked cases, mutants)."""
 import io, json, contextlib, shutil
 from pathlib import Path
@@ -353,9 +353,10 @@ print(worst < 1e-6)''']),
 o = successive_halving(make_grid({"lr": [0.01, 0.1, 1.0, 3.0], "wd": [0.0, 0.01, 0.3]}), ev, 2, 50, 3)
 print(o["best_config"], round(float(o["best_loss"]), 4), o["history"], o["total_cost"])''']),
 ]
-import practical
+import looped, practical
 from learn import LEARN
 _new, MUT = practical.build(FWD, BLOCKSPEC, PARAMS, MK, BIGRAM, r); PROBLEMS += _new
+_new, _m = looped.build(FWD, BLOCKSPEC, MK); PROBLEMS += _new; MUT.update(_m)
 def run(sol, test):
     b = io.StringIO()
     with contextlib.redirect_stdout(b): exec(compile(sol + '\nimport numpy as np\nimport math\n' + test, 'x', 'exec'), {'__name__': 'x'})

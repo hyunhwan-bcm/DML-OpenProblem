@@ -1,4 +1,4 @@
-# Custom GPT, training and tuning problems (901-913)
+# Custom GPT, training and tuning problems (901-915)
 
 Deterministic, NumPy-only problems on building, training, tuning and running a small GPT.
 
@@ -17,8 +17,10 @@ Deterministic, NumPy-only problems on building, training, tuning and running a s
 | 911 | Gradient accumulation and exact resume | medium |
 | 912 | Pick the best config from messy logs | medium |
 | 913 | Prepare a language-model dataset | medium |
+| 914 | Looped GPT with learned early exit (Ouro style) | hard |
+| 915 | Looped GPT with input injection (Huginn style) | hard |
 
-"Looped" means that the list of blocks is applied `n_loops` times with shared weights. `n_loops=1` is an ordinary GPT.
+"Looped" means that the list of blocks is applied `n_loops` times with shared weights. `n_loops=1` is an ordinary GPT. 904 is the basic version. 914 and 915 follow two published designs, [Ouro](https://arxiv.org/abs/2510.25741) and [Huginn](https://github.com/seal-rg/recurrent-pretraining), with a simpler block; no code was copied.
 
 ## Why the tests are deterministic
 
@@ -31,10 +33,10 @@ Deterministic, NumPy-only problems on building, training, tuning and running a s
 
 The question folders are generated: edit the files here, then run `gen.py`.
 
-- `gen.py` (901-908), `practical.py` (909-913), `learn.py` (explanations)
+- `gen.py` (901-908), `practical.py` (909-913), `looped.py` (914-915), `learn.py` (explanations)
 - `grade.py`: the output comparison used by the checks
 - `verify.py`: references must pass, and deliberately broken solutions must fail
-- `torchcheck.py`: compares 904-906 with PyTorch autograd and `torch.optim.AdamW`
+- `torchcheck.py`: compares 904-906, 914 and 915 with PyTorch autograd and `torch.optim.AdamW`
 
 ```bash
 cd utils/custom_gpt
