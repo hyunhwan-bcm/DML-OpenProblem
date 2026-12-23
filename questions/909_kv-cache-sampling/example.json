@@ -1,0 +1,5 @@
+{
+ "input": "import numpy as np\nprint(sample_token(np.log([0.3, 0.5, 0.2]), 0.6))",
+ "output": "0",
+ "reasoning": "The probabilities are 0.5, 0.3 and 0.2, and u = 0.6 falls in the second interval."
+}

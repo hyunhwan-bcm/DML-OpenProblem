@@ -1,0 +1,5 @@
+
+# private benchmark tests
+utils/custom_gpt/private/
+utils/custom_gpt/extra/
+*.seed

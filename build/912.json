@@ -1,0 +1,42 @@
+{
+  "id": "912",
+  "title": "Pick the Best Hyperparameters from Messy Logs",
+  "difficulty": "medium",
+  "category": "Practical Tuning",
+  "video": "",
+  "likes": "0",
+  "dislikes": "0",
+  "contributor": [
+    {
+      "profile_link": "https://github.com/hyunhwan-bcm",
+      "name": "hyunhwan-bcm"
+    }
+  ],
+  "description": "Implement `rank_configs(lines, min_seeds)`, which reads the JSON-lines log of a hyperparameter sweep and ranks the configs.\n\n## Log lines\n\n- Start: `{\"run\": \"a1\", \"config\": {\"lr\": 0.1}, \"seed\": 0}`\n- Metric: `{\"run\": \"a1\", \"step\": 10, \"val_loss\": 2.5}` (the loss may be `NaN`, `Infinity` or `null`)\n- End: `{\"run\": \"a1\", \"status\": \"done\"}` or `\"failed\"`\n\n## Rules\n\n1. Skip lines that are not valid JSON objects (such as truncated lines) or have no `run`. Skip metric and end lines for a run that has not started.\n2. If a run name starts again, the new start replaces everything logged for it before. If a step is logged twice, the later line wins. If there are several end lines, the last one wins.\n3. A run counts only if its status is `done`, it has at least one metric, and the loss at its **highest step** is a finite number. Otherwise it crashed or diverged.\n4. The score of a run is its lowest finite loss over all steps.\n5. Configs are the same if they are equal as dicts (key order does not matter). If several counting runs have the same config and seed, use the one that started last.\n6. Drop configs with fewer than `min_seeds` different seeds.\n\nReturn a list of dicts with `config`, `mean`, `std` (population standard deviation of the scores over seeds) and `seeds` (sorted list), ordered by lowest `mean`. Break exact ties by `json.dumps(config, sort_keys=True)`.",
+  "learn_section": "Real sweep logs contain truncated lines, restarts, crashes and diverged runs. The rules decide the outcome: scoring a diverged run by its best early loss, or counting a crashed one, can put an unstable config first.\n\nRunning several seeds matters because the difference between configs is often smaller than the spread between seeds. Compare the gap in `mean` with `std` before trusting the order.\n\nPython's `json` reads `NaN` and `Infinity` although they are not valid JSON.",
+  "starter_code": "def rank_configs(lines: list[str], min_seeds: int = 2) -> list[dict]:\n    pass",
+  "solution": "import json, math\n\ndef rank_configs(lines, min_seeds=2):\n    runs = {}\n    for ln in lines:\n        try:\n            e = json.loads(ln)\n        except ValueError:\n            continue\n        if not isinstance(e, dict) or \"run\" not in e:\n            continue\n        if \"config\" in e:\n            runs.pop(e[\"run\"], None)\n            runs[e[\"run\"]] = {\"config\": e[\"config\"], \"seed\": e[\"seed\"], \"loss\": {}, \"status\": None}\n        elif e[\"run\"] in runs:\n            q = runs[e[\"run\"]]\n            if \"val_loss\" in e:\n                q[\"loss\"][e[\"step\"]] = e[\"val_loss\"]\n            if \"status\" in e:\n                q[\"status\"] = e[\"status\"]\n    ok = lambda v: v is not None and math.isfinite(v)\n    latest = {}\n    for q in runs.values():\n        if q[\"status\"] == \"done\" and q[\"loss\"] and ok(q[\"loss\"][max(q[\"loss\"])]):\n            latest[json.dumps(q[\"config\"], sort_keys=True), q[\"seed\"]] = q\n    groups = {}\n    for (c, s), q in latest.items():\n        groups.setdefault(c, {})[s] = min(v for v in q[\"loss\"].values() if ok(v))\n    out = []\n    for c, g in groups.items():\n        if len(g) >= min_seeds:\n            v = list(g.values()); m = sum(v) / len(v)\n            out.append((m, c, {\"config\": json.loads(c), \"mean\": m, \"std\": math.sqrt(sum((a - m) ** 2 for a in v) / len(v)), \"seeds\": sorted(g)}))\n    return [o[2] for o in sorted(out, key=lambda o: o[:2])]",
+  "example": {
+    "input": "import json\nL = []\ndef run(name, cfg, seed, losses, status=\"done\"):\n    L.append(json.dumps({\"run\": name, \"config\": cfg, \"seed\": seed}))\n    for s, v in losses: L.append(json.dumps({\"run\": name, \"step\": s, \"val_loss\": v}))\n    if status: L.append(json.dumps({\"run\": name, \"status\": status}))\ndef show(o): print([(json.dumps(x[\"config\"], sort_keys=True), round(x[\"mean\"], 4), round(x[\"std\"], 4), x[\"seeds\"]) for x in o])\nrun(\"a\", {\"lr\": 0.1}, 0, [(1, 2.0), (2, 1.0)]); run(\"b\", {\"lr\": 0.1}, 1, [(1, 2.0), (2, 1.5)]); run(\"c\", {\"lr\": 1}, 0, [(1, 3.0)]); run(\"d\", {\"lr\": 1}, 1, [(1, 2.0)])\nshow(rank_configs(L))",
+    "output": "[('{\"lr\": 0.1}', 1.25, 0.25, [0, 1]), ('{\"lr\": 1}', 2.5, 0.5, [0, 1])]",
+    "reasoning": "Both configs have two seeds, and lr 0.1 has the lower mean of best losses."
+  },
+  "test_cases": [
+    {
+      "test": "import json\nL = []\ndef run(name, cfg, seed, losses, status=\"done\"):\n    L.append(json.dumps({\"run\": name, \"config\": cfg, \"seed\": seed}))\n    for s, v in losses: L.append(json.dumps({\"run\": name, \"step\": s, \"val_loss\": v}))\n    if status: L.append(json.dumps({\"run\": name, \"status\": status}))\ndef show(o): print([(json.dumps(x[\"config\"], sort_keys=True), round(x[\"mean\"], 4), round(x[\"std\"], 4), x[\"seeds\"]) for x in o])\nrun(\"a\", {\"lr\": 0.1}, 0, [(1, 2.0), (2, 1.0)]); run(\"b\", {\"lr\": 0.1}, 1, [(1, 2.0), (2, 1.5)]); run(\"c\", {\"lr\": 1}, 0, [(1, 3.0)]); run(\"d\", {\"lr\": 1}, 1, [(1, 2.0)])\nshow(rank_configs(L))",
+      "expected_output": "[('{\"lr\": 0.1}', 1.25, 0.25, [0, 1]), ('{\"lr\": 1}', 2.5, 0.5, [0, 1])]"
+    },
+    {
+      "test": "import json\nL = []\ndef run(name, cfg, seed, losses, status=\"done\"):\n    L.append(json.dumps({\"run\": name, \"config\": cfg, \"seed\": seed}))\n    for s, v in losses: L.append(json.dumps({\"run\": name, \"step\": s, \"val_loss\": v}))\n    if status: L.append(json.dumps({\"run\": name, \"status\": status}))\ndef show(o): print([(json.dumps(x[\"config\"], sort_keys=True), round(x[\"mean\"], 4), round(x[\"std\"], 4), x[\"seeds\"]) for x in o])\nrun(\"a\", {\"lr\": 0.1, \"wd\": 0}, 0, [(1, 2.0), (2, 1.0), (3, 1.4)]); run(\"b\", {\"wd\": 0, \"lr\": 0.1}, 1, [(1, 2.0), (2, 1.2)])\nrun(\"c\", {\"lr\": 1, \"wd\": 0}, 0, [(1, 0.2), (2, float(\"nan\"))]); run(\"d\", {\"lr\": 1, \"wd\": 0}, 1, [(1, 0.3)]); run(\"e\", {\"lr\": 1, \"wd\": 0}, 2, [(1, 0.1)], \"failed\"); run(\"f\", {\"lr\": 1, \"wd\": 0}, 3, [(1, 0.1)], None)\nL += ['{\"run\": \"a\", \"step\": 4, \"val_lo', \"\", \"[1, 2]\", \"null\", '{\"step\": 1, \"val_loss\": 0.0}', '{\"run\": \"ghost\", \"step\": 1, \"val_loss\": 0.0}', '{\"run\": \"ghost\", \"status\": \"done\"}']\nshow(rank_configs(L)); show(rank_configs(L, 1))",
+      "expected_output": "[('{\"lr\": 0.1, \"wd\": 0}', 1.1, 0.1, [0, 1])]\n[('{\"lr\": 1, \"wd\": 0}', 0.3, 0.0, [1]), ('{\"lr\": 0.1, \"wd\": 0}', 1.1, 0.1, [0, 1])]"
+    },
+    {
+      "test": "import json\nL = []\ndef run(name, cfg, seed, losses, status=\"done\"):\n    L.append(json.dumps({\"run\": name, \"config\": cfg, \"seed\": seed}))\n    for s, v in losses: L.append(json.dumps({\"run\": name, \"step\": s, \"val_loss\": v}))\n    if status: L.append(json.dumps({\"run\": name, \"status\": status}))\ndef show(o): print([(json.dumps(x[\"config\"], sort_keys=True), round(x[\"mean\"], 4), round(x[\"std\"], 4), x[\"seeds\"]) for x in o])\nrun(\"a\", {\"x\": 9}, 7, [(1, 0.5), (2, 0.4)]); run(\"a\", {\"x\": 1}, 0, [(1, 0.9)]); run(\"b\", {\"x\": 1}, 1, [(1, 0.1), (1, 0.7)]); run(\"c\", {\"x\": 1}, 1, [(1, 0.8)]); run(\"c2\", {\"x\": 1}, 1, [(1, 0.01)], \"failed\"); run(\"c3\", {\"x\": 1}, 2, [(1, 0.02)]); L.append(json.dumps({\"run\": \"c3\", \"status\": \"failed\"}))\nrun(\"d\", {\"x\": 2}, 5, [(2, 0.6), (1, None)]); run(\"e\", {\"x\": 2}, 3, [(1, float(\"inf\")), (2, 0.8)]); run(\"f\", {\"x\": 3}, 5, [(1, 0.6)]); run(\"g\", {\"x\": 3}, 3, [(1, 0.8)]); L.append(json.dumps({\"run\": \"g\", \"status\": \"failed\"})); L.append(json.dumps({\"run\": \"g\", \"status\": \"done\"}))\nshow(rank_configs(L))",
+      "expected_output": "[('{\"x\": 2}', 0.7, 0.1, [3, 5]), ('{\"x\": 3}', 0.7, 0.1, [3, 5]), ('{\"x\": 1}', 0.85, 0.05, [0, 1])]"
+    },
+    {
+      "test": "print(rank_configs([]), rank_configs([\"oops\"], 1))",
+      "expected_output": "[] []"
+    }
+  ]
+}

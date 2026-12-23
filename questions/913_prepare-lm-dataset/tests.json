@@ -1,0 +1,18 @@
+[
+ {
+  "test": "e = lambda s: [ord(c) - 96 if c != \" \" else 27 for c in s]\nfor k, v in prepare_dataset([\"ab  c\", \" ab c\\n\", \"\", \"de\"], e, 0, 3, 0.0).items(): print(k, v[\"x\"].tolist(), v[\"y\"].tolist(), v[\"mask\"].tolist(), v[\"x\"].shape)",
+  "expected_output": "train [[1, 2, 27], [3, 0, 4]] [[2, 27, 3], [0, 4, 5]] [[1, 1, 1], [1, 0, 1]] (2, 3)\nval [] [] [] (0, 3)"
+ },
+ {
+  "test": "e = lambda s: list(s.encode())\nD = [f\"document {i * i % 17}  number\\t{i % 13}\" for i in range(60)]\no = prepare_dataset(D, e, 256, 16, 0.25)\nfor k in (\"train\", \"val\"): v = o[k]; print(k, v[\"x\"].shape, str(v[\"x\"].dtype), int(v[\"x\"].sum()), int((v[\"y\"] * v[\"mask\"]).sum()), int(v[\"mask\"].sum()), v[\"x\"][-1].tolist())",
+  "expected_output": "train (51, 16) int64 79086 75195 777 [54, 256, 100, 111, 99, 117, 109, 101, 110, 116, 32, 49, 51, 32, 110, 117]\nval (17, 16) int64 26468 25169 259 [32, 110, 117, 109, 98, 101, 114, 32, 49, 50, 256, 100, 111, 99, 117, 109]"
+ },
+ {
+  "test": "e = lambda s: list(s.encode())\nD = [f\"text {i}\" for i in range(30)]\na = prepare_dataset(D, e, 0, 1, 0.3); b = prepare_dataset(D[::-1] + [\"new one\"], e, 0, 1, 0.3)\ng = lambda o, k: sorted(bytes(o[k][\"x\"].ravel().tolist()).split(b\"\\0\"))\nprint(len(g(a, \"val\")), set(g(a, \"val\")[1:]) - set(g(b, \"val\")) , set(g(a, \"val\")) & set(g(a, \"train\")))",
+  "expected_output": "12 set() set()"
+ },
+ {
+  "test": "e = lambda s: list(range(1, len(s) + 1))\nfor n in (3, 4, 5): o = prepare_dataset([\"abcd\"], e, 9, n, 0.0)[\"train\"]; print(o[\"x\"].tolist(), o[\"y\"].tolist(), o[\"x\"].shape)",
+  "expected_output": "[[1, 2, 3]] [[2, 3, 4]] (1, 3)\n[[1, 2, 3, 4]] [[2, 3, 4, 9]] (1, 4)\n[] [] (0, 5)"
+ }
+]

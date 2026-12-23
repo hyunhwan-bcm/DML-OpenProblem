@@ -1,0 +1,50 @@
+{
+  "id": "902",
+  "title": "BPE Encode and Decode",
+  "difficulty": "medium",
+  "category": "GPT",
+  "video": "",
+  "likes": "0",
+  "dislikes": "0",
+  "contributor": [
+    {
+      "profile_link": "https://github.com/hyunhwan-bcm",
+      "name": "hyunhwan-bcm"
+    }
+  ],
+  "description": "Implement `bpe_encode(text, merges)` and `bpe_decode(ids, merges)` for a byte-level BPE tokenizer.\n\n`merges` is a list of id pairs; the k-th merge (from 0) creates id 256 + k. To encode, start from the UTF-8 bytes and apply the merges in order, k = 0, 1, 2, ..., each time replacing every occurrence of the pair from left to right without overlap. To decode, concatenate the bytes of all ids and decode them as UTF-8 with `errors=\"replace\"`.",
+  "learn_section": "Encoding must apply the merges in the order they were learned, because later merges are built from the ids of earlier ones. Decoding expands each id to its bytes and joins the bytes **before** decoding UTF-8, since one character can be split over several tokens.\n\nA cut-off character cannot be decoded, so `errors=\"replace\"` gives U+FFFD instead of an exception. This happens in practice when streaming output token by token.",
+  "starter_code": "def bpe_encode(text: str, merges: list[tuple[int, int]]) -> list[int]:\n    pass\n\ndef bpe_decode(ids: list[int], merges: list[tuple[int, int]]) -> str:\n    pass",
+  "solution": "def _merge(ids, pair, new):\n    out, i = [], 0\n    while i < len(ids):\n        if i + 1 < len(ids) and (ids[i], ids[i + 1]) == pair:\n            out.append(new); i += 2\n        else:\n            out.append(ids[i]); i += 1\n    return out\n\ndef bpe_encode(text, merges):\n    ids = list(text.encode(\"utf-8\"))\n    for k, pair in enumerate(merges):\n        ids = _merge(ids, tuple(pair), 256 + k)\n    return ids\n\ndef bpe_decode(ids, merges):\n    vocab = {i: bytes([i]) for i in range(256)}\n    for k, (a, b) in enumerate(merges):\n        vocab[256 + k] = vocab[a] + vocab[b]\n    return b\"\".join(vocab[i] for i in ids).decode(\"utf-8\", errors=\"replace\")",
+  "example": {
+    "input": "print(bpe_encode(\"ababab\", [(97, 98), (256, 256)]))",
+    "output": "[257, 256]",
+    "reasoning": "\"ab\" becomes 256, then (256, 256) becomes 257."
+  },
+  "test_cases": [
+    {
+      "test": "print(bpe_encode(\"ababab\", [(97, 98), (256, 256)]))",
+      "expected_output": "[257, 256]"
+    },
+    {
+      "test": "print(bpe_encode(\"aaaaa\", [(97, 97), (256, 256), (257, 97)]))",
+      "expected_output": "[258]"
+    },
+    {
+      "test": "print(repr(bpe_decode([257, 256, 33], [(97, 98), (256, 99)])))",
+      "expected_output": "'abcab!'"
+    },
+    {
+      "test": "M = [(98, 99), (97, 98), (97, 256)]\nprint(bpe_encode(\"abc ab bc\", M), bpe_encode(\"\", M), repr(bpe_decode([], M)))",
+      "expected_output": "[258, 32, 257, 32, 256] [] ''"
+    },
+    {
+      "test": "M = [(237, 149), (256, 156)]\ns = \"한국 한 é🙂\"\ne = bpe_encode(s, M)\nprint(e, bpe_decode(e, M) == s)",
+      "expected_output": "[257, 234, 181, 173, 32, 257, 32, 195, 169, 240, 159, 153, 130] True"
+    },
+    {
+      "test": "print(ascii(bpe_decode([97, 237, 149, 98], [])))",
+      "expected_output": "'a\\ufffdb'"
+    }
+  ]
+}

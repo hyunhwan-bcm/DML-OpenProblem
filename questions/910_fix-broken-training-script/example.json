@@ -1,0 +1,5 @@
+{
+ "input": "import numpy as np\nP = {\"E\": 0.5 * np.sin(np.arange(1, 25.) ** 2).reshape(6, 4), \"U\": 0.5 * np.cos(np.arange(1, 25.) ** 2).reshape(4, 6)}\ntok = [(i * i + i // 5) % 6 for i in range(100)]\ncfg = dict(steps=25, batch_size=3, block_size=5, lr=0.5, momentum=0.8)\no = train_lm(tok, 6, P, dict(cfg, steps=1))\nprint(np.round(o[\"train_losses\"], 4).tolist(), np.round(o[\"val_losses\"], 4).tolist(), o[\"best_step\"])",
+ "output": "[1.8551] [1.8194] 0",
+ "reasoning": "The first loss is computed before any update."
+}

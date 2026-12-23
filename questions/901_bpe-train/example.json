@@ -1,0 +1,5 @@
+{
+ "input": "print(bpe_train(\"ab ab ab\", 5))",
+ "output": "[(97, 98), (32, 256)]",
+ "reasoning": "\"ab\" occurs 3 times and is merged first into 256. Then (256, 32) and (32, 256) both occur 2 times, and (32, 256) is the smaller tuple. After that no pair occurs twice."
+}

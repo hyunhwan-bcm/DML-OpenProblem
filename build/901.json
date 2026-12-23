@@ -1,0 +1,54 @@
+{
+  "id": "901",
+  "title": "Train a Byte-Level BPE Tokenizer",
+  "difficulty": "medium",
+  "category": "GPT",
+  "video": "",
+  "likes": "0",
+  "dislikes": "0",
+  "contributor": [
+    {
+      "profile_link": "https://github.com/hyunhwan-bcm",
+      "name": "hyunhwan-bcm"
+    }
+  ],
+  "description": "Implement `bpe_train(text, num_merges)`, which learns byte-pair-encoding merges and returns them as a list of `(id, id)` tuples in the order they were learned.\n\nStart from the UTF-8 bytes of the text (ids 0-255). Repeat up to `num_merges` times:\n\n1. Count every adjacent pair of ids. Overlapping pairs all count, so `[97, 97, 97]` contains the pair (97, 97) twice.\n2. Pick the pair with the highest count. Break ties by the smallest pair in tuple order (first id, then second id).\n3. Stop early if there is no pair or the highest count is below 2.\n4. The k-th merge (from 0) creates id 256 + k. Replace the pair from left to right without overlap, so `[97, 97, 97]` becomes `[256, 97]`.\n\nThe text is not split into words first.",
+  "learn_section": "Byte-pair encoding builds a vocabulary by repeatedly fusing the most frequent adjacent pair. Working on UTF-8 bytes means any text can be encoded without an unknown token.\n\n**Pitfalls**\n- Ties are common, so the tie-break has to be fixed or two correct trainers learn different vocabularies.\n- Counting uses overlapping pairs, while replacing does not overlap: `aaa` holds two pairs but allows one merge.\n- This version recounts everything at each merge, which costs O(length x merges). Production tokenizers update the counts incrementally.",
+  "starter_code": "def bpe_train(text: str, num_merges: int) -> list[tuple[int, int]]:\n    pass",
+  "solution": "def bpe_train(text, num_merges):\n    ids = list(text.encode(\"utf-8\")); merges = []\n    for k in range(num_merges):\n        counts = {}\n        for p in zip(ids, ids[1:]):\n            counts[p] = counts.get(p, 0) + 1\n        if not counts:\n            break\n        best = min(counts, key=lambda p: (-counts[p], p))\n        if counts[best] < 2:\n            break\n        merges.append(best)\n        ids = _merge(ids, best, 256 + k)\n    return merges\n\ndef _merge(ids, pair, new):\n    out, i = [], 0\n    while i < len(ids):\n        if i + 1 < len(ids) and (ids[i], ids[i + 1]) == pair:\n            out.append(new); i += 2\n        else:\n            out.append(ids[i]); i += 1\n    return out",
+  "example": {
+    "input": "print(bpe_train(\"ab ab ab\", 5))",
+    "output": "[(97, 98), (32, 256)]",
+    "reasoning": "\"ab\" occurs 3 times and is merged first into 256. Then (256, 32) and (32, 256) both occur 2 times, and (32, 256) is the smaller tuple. After that no pair occurs twice."
+  },
+  "test_cases": [
+    {
+      "test": "print(bpe_train(\"ab ab ab\", 5))",
+      "expected_output": "[(97, 98), (32, 256)]"
+    },
+    {
+      "test": "print(bpe_train(\"aaaa aaa aa\", 3))",
+      "expected_output": "[(97, 97), (32, 256)]"
+    },
+    {
+      "test": "print(bpe_train(\"low lower lowest newer newest wider\", 10))",
+      "expected_output": "[(119, 101), (108, 111), (32, 110), (32, 257), (101, 256), (115, 116), (258, 260), (259, 256)]"
+    },
+    {
+      "test": "print(bpe_train(\"한국어 한국말 한국\", 8))",
+      "expected_output": "[(149, 156), (181, 173), (234, 257), (237, 256), (259, 258), (32, 260)]"
+    },
+    {
+      "test": "print(bpe_train(\"\", 3), bpe_train(\"a\", 3), bpe_train(\"abc\", 3), bpe_train(\"abab\", 0))",
+      "expected_output": "[] [] [] []"
+    },
+    {
+      "test": "print(bpe_train(\"zyzy abab zyzy abab\", 4))",
+      "expected_output": "[(97, 98), (122, 121), (32, 256), (257, 257)]"
+    },
+    {
+      "test": "t = \"\".join(chr(97 + (i * i + i // 7) % 11) for i in range(3000))\nm = bpe_train(t, 60)\nprint(len(m), m[:8], m[-4:])",
+      "expected_output": "60 [(99, 104), (100, 107), (102, 97), (103, 104), (97, 97), (97, 103), (97, 107), (98, 99)] [(291, 299), (296, 311), (298, 312), (301, 306)]"
+    }
+  ]
+}

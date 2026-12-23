@@ -1,0 +1,22 @@
+[
+ {
+  "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nprint(np.round(gpt_forward(np.array([[0, 2]]), gpt(3, 4, 4, 0), 2, 1), 4).tolist())",
+  "expected_output": "[[[0.8109, -0.6604, -1.0137], [-1.9439, 0.9386, 1.5154]]]"
+ },
+ {
+  "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nprint(np.round(gpt_forward(np.array([[1, 4, 2]]), gpt(5, 6, 4, 2), 2, 1), 4).tolist())",
+  "expected_output": "[[[-1.8197, 0.588, 1.6859, -0.2853, 0.9524], [-2.0488, 0.8113, 1.6822, -0.2111, 0.3299], [-1.9281, 0.6466, 1.7167, -0.2344, 0.7819]]]"
+ },
+ {
+  "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nprint(np.round(gpt_forward(np.array([[1, 4, 2], [0, 0, 3]]), gpt(5, 6, 4, 2), 2, 3), 4).tolist())",
+  "expected_output": "[[[-1.1453, 0.4106, 0.3938, 0.3685, -1.3314], [0.0806, 0.0841, -0.5552, 0.0722, -1.3722], [-0.441, 0.3077, -0.1585, 0.1151, -1.427]], [[-1.7824, 0.4987, 1.0901, 0.3938, -0.6641], [-1.0864, 0.329, 0.3102, 0.4652, -1.4045], [-1.9195, 0.5367, 1.3108, 0.3035, -0.3245]]]"
+ },
+ {
+  "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nP = gpt(5, 6, 4, 1); Q2 = dict(P, blocks=P[\"blocks\"] * 3); i = np.array([[3, 1, 0, 2]])\nprint(np.allclose(gpt_forward(i, P, 1, 3), gpt_forward(i, Q2, 1, 1)), gpt_forward(i, P, 1, 3).shape)",
+  "expected_output": "True (1, 4, 5)"
+ },
+ {
+  "test": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\nP = gpt(5, 6, 4, 2); a = gpt_forward(np.array([[3, 1, 0, 2]]), P, 2, 2); b = gpt_forward(np.array([[3, 1, 4, 4]]), P, 2, 2)\nprint(np.allclose(a[0, :2], b[0, :2]), np.allclose(a[0, 2:], b[0, 2:]))",
+  "expected_output": "True False"
+ }
+]

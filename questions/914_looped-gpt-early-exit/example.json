@@ -1,0 +1,5 @@
+{
+ "input": "import numpy as np\ndef W(k, *s): return 0.5 * np.sin(np.arange(1, int(np.prod(s)) + 1) ** 2 * 0.37 + k).reshape(s)\ndef blk(k, C): return {\"ln1_g\": 1 + W(k, C), \"ln1_b\": W(k+1, C), \"W_qkv\": W(k+2, C, 3*C), \"W_o\": W(k+3, C, C), \"ln2_g\": 1 + W(k+4, C), \"ln2_b\": W(k+5, C), \"W_1\": W(k+6, C, 4*C), \"b_1\": W(k+7, 4*C), \"W_2\": W(k+8, 4*C, C), \"b_2\": W(k+9, C)}\ndef gpt(V, L, C, n): return {\"wte\": W(1, V, C), \"wpe\": W(2, L, C), \"ln_f_g\": 1 + W(3, C), \"ln_f_b\": W(4, C), \"blocks\": [blk(10 * i + 5, C) for i in range(n)]}\ndef ouro(V, L, C, n, b=-0.5): return dict(gpt(V, L, C, n), gate_w=2 * W(77, C), gate_b=b)\no = looped_loss(np.array([[0, 2]]), np.array([[2, 1]]), ouro(3, 4, 4, 1), 2, 1, 0.1)\nprint(round(o[\"loss\"], 4), np.round(o[\"loop_losses\"], 4).tolist(), np.round(o[\"exit_probs\"], 4).tolist())",
+ "output": "0.9432 [0.9432] [[[1.0, 1.0]]]",
+ "reasoning": "With one loop, all the exit probability is on that loop, so the loss is the plain cross-entropy."
+}

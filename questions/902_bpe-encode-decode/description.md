@@ -1,0 +1,3 @@
+Implement `bpe_encode(text, merges)` and `bpe_decode(ids, merges)` for a byte-level BPE tokenizer.
+
+`merges` is a list of id pairs; the k-th merge (from 0) creates id 256 + k. To encode, start from the UTF-8 bytes and apply the merges in order, k = 0, 1, 2, ..., each time replacing every occurrence of the pair from left to right without overlap. To decode, concatenate the bytes of all ids and decode them as UTF-8 with `errors="replace"`.

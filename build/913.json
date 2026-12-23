@@ -1,0 +1,42 @@
+{
+  "id": "913",
+  "title": "Prepare a Language-Model Dataset",
+  "difficulty": "medium",
+  "category": "Practical GPT",
+  "video": "",
+  "likes": "0",
+  "dislikes": "0",
+  "contributor": [
+    {
+      "profile_link": "https://github.com/hyunhwan-bcm",
+      "name": "hyunhwan-bcm"
+    }
+  ],
+  "description": "Implement `prepare_dataset(docs, encode, eos, block_size, val_fraction)`, which turns raw documents into training arrays.\n\n1. Clean each document: replace every run of whitespace with one space and strip the ends (like `\" \".join(doc.split())`). Drop empty documents and exact duplicates of an earlier cleaned document.\n2. Assign each cleaned document to a split by its content, so the split never changes when documents are added or reordered: `h = int(sha256(doc as UTF-8).hexdigest(), 16) % 1000`; it goes to `val` if `h < round(val_fraction * 1000)`, otherwise to `train`.\n3. For each split, concatenate `encode(doc) + [eos]` over its documents in order.\n4. Cut each stream into rows: row r has `x = stream[r*block_size : (r+1)*block_size]` and `y` = the same window shifted by one. Keep only rows where both are complete.\n5. `mask` is 0 where `x == eos` (the next token belongs to an unrelated document) and 1 elsewhere.\n\nReturn `{\"train\": {\"x\", \"y\", \"mask\"}, \"val\": {\"x\", \"y\", \"mask\"}}` as int64 arrays of shape (rows, block_size); with no rows the shape is (0, block_size).",
+  "learn_section": "Splitting by a hash of the content keeps every document in the same split when the dataset grows, so validation text never leaks into training. Deduplicating first matters for the same reason. Python's built-in `hash()` changes between processes for strings, so use `hashlib`.\n\nConsecutive rows share one token: the last target of a row is the first input of the next. No target is lost. Masking the position after `eos` avoids training the model to guess the start of an unrelated document.",
+  "starter_code": "import numpy as np\n\ndef prepare_dataset(docs: list[str], encode, eos: int, block_size: int, val_fraction: float) -> dict:\n    pass",
+  "solution": "import hashlib\nimport numpy as np\n\ndef prepare_dataset(docs, encode, eos, block_size, val_fraction):\n    seen, split = set(), {\"train\": [], \"val\": []}\n    for d in docs:\n        d = \" \".join(d.split())\n        if not d or d in seen:\n            continue\n        seen.add(d)\n        h = int(hashlib.sha256(d.encode(\"utf-8\")).hexdigest(), 16) % 1000\n        split[\"val\" if h < round(val_fraction * 1000) else \"train\"] += list(encode(d)) + [eos]\n    out = {}\n    for name, t in split.items():\n        n = max(0, (len(t) - 1) // block_size); a = np.array(t[:n * block_size + 1] if n else [0], dtype=np.int64)\n        x, y = a[:-1].reshape(n, block_size), a[1:].reshape(n, block_size)\n        out[name] = {\"x\": x, \"y\": y, \"mask\": (x != eos).astype(np.int64)}\n    return out",
+  "example": {
+    "input": "e = lambda s: [ord(c) - 96 if c != \" \" else 27 for c in s]\nfor k, v in prepare_dataset([\"ab  c\", \" ab c\\n\", \"\", \"de\"], e, 0, 3, 0.0).items(): print(k, v[\"x\"].tolist(), v[\"y\"].tolist(), v[\"mask\"].tolist(), v[\"x\"].shape)",
+    "output": "train [[1, 2, 27], [3, 0, 4]] [[2, 27, 3], [0, 4, 5]] [[1, 1, 1], [1, 0, 1]] (2, 3)\nval [] [] [] (0, 3)",
+    "reasoning": "The duplicate is dropped, and the target after the eos token (0) is masked."
+  },
+  "test_cases": [
+    {
+      "test": "e = lambda s: [ord(c) - 96 if c != \" \" else 27 for c in s]\nfor k, v in prepare_dataset([\"ab  c\", \" ab c\\n\", \"\", \"de\"], e, 0, 3, 0.0).items(): print(k, v[\"x\"].tolist(), v[\"y\"].tolist(), v[\"mask\"].tolist(), v[\"x\"].shape)",
+      "expected_output": "train [[1, 2, 27], [3, 0, 4]] [[2, 27, 3], [0, 4, 5]] [[1, 1, 1], [1, 0, 1]] (2, 3)\nval [] [] [] (0, 3)"
+    },
+    {
+      "test": "e = lambda s: list(s.encode())\nD = [f\"document {i * i % 17}  number\\t{i % 13}\" for i in range(60)]\no = prepare_dataset(D, e, 256, 16, 0.25)\nfor k in (\"train\", \"val\"): v = o[k]; print(k, v[\"x\"].shape, str(v[\"x\"].dtype), int(v[\"x\"].sum()), int((v[\"y\"] * v[\"mask\"]).sum()), int(v[\"mask\"].sum()), v[\"x\"][-1].tolist())",
+      "expected_output": "train (51, 16) int64 79086 75195 777 [54, 256, 100, 111, 99, 117, 109, 101, 110, 116, 32, 49, 51, 32, 110, 117]\nval (17, 16) int64 26468 25169 259 [32, 110, 117, 109, 98, 101, 114, 32, 49, 50, 256, 100, 111, 99, 117, 109]"
+    },
+    {
+      "test": "e = lambda s: list(s.encode())\nD = [f\"text {i}\" for i in range(30)]\na = prepare_dataset(D, e, 0, 1, 0.3); b = prepare_dataset(D[::-1] + [\"new one\"], e, 0, 1, 0.3)\ng = lambda o, k: sorted(bytes(o[k][\"x\"].ravel().tolist()).split(b\"\\0\"))\nprint(len(g(a, \"val\")), set(g(a, \"val\")[1:]) - set(g(b, \"val\")) , set(g(a, \"val\")) & set(g(a, \"train\")))",
+      "expected_output": "12 set() set()"
+    },
+    {
+      "test": "e = lambda s: list(range(1, len(s) + 1))\nfor n in (3, 4, 5): o = prepare_dataset([\"abcd\"], e, 9, n, 0.0)[\"train\"]; print(o[\"x\"].tolist(), o[\"y\"].tolist(), o[\"x\"].shape)",
+      "expected_output": "[[1, 2, 3]] [[2, 3, 4]] (1, 3)\n[[1, 2, 3, 4]] [[2, 3, 4, 9]] (1, 4)\n[] [] (0, 5)"
+    }
+  ]
+}

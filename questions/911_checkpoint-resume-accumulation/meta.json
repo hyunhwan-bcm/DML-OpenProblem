@@ -1,0 +1,15 @@
+{
+  "id": "911",
+  "title": "Trainer with Gradient Accumulation and Exact Resume",
+  "difficulty": "medium",
+  "category": "Practical GPT",
+  "video": "",
+  "likes": "0",
+  "dislikes": "0",
+  "contributor": [
+    {
+      "profile_link": "https://github.com/hyunhwan-bcm",
+      "name": "hyunhwan-bcm"
+    }
+  ]
+}
